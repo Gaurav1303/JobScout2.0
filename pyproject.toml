@@ -1,0 +1,55 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "jobscout"
+version = "2.0.0.dev0"
+description = "A local job-watching agent: resume-driven filters, any career site, an email digest of new matching openings."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "httpx>=0.27",
+    "PyYAML>=6.0",
+    "pydantic>=2.7",
+    "typer>=0.12",
+]
+
+[project.optional-dependencies]
+openai = ["langchain-openai>=0.3"]
+gemini = ["langchain-google-genai>=2.0"]
+anthropic = ["langchain-anthropic>=0.3"]
+ollama = ["langchain-ollama>=0.3"]
+
+[project.scripts]
+jobscout = "jobscout.cli:app"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.6",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["jobscout"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-m 'not eval and not live'"
+markers = [
+    "eval: LLM quality evals; need real API keys (run with: pytest -m eval)",
+    "live: hits real career sites (run with: pytest -m live)",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+extend-exclude = ["tests/boards/test_captured_boards.py"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "BLE"]
+ignore = ["E501", "UP042"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["B011", "BLE001"]
+"jobscout/boards/experience.py" = ["B023"]

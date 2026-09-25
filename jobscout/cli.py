@@ -1,0 +1,115 @@
+"""Command line: ``jobscout check``, ``jobscout discover``, ..."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Annotated
+
+import typer
+
+from .boards.check import check_sources
+from .boards.companies.registry import load_registry
+from .boards.discover import discover as discover_boards
+from .boards.discover import to_registry_yaml
+
+app = typer.Typer(help="JobScout: watch career sites for new openings that match your resume.", no_args_is_help=True)
+
+CompaniesArg = Annotated[
+    list[str] | None,
+    typer.Argument(help="Company names. Default: every company in the registry with a board."),
+]
+CompaniesFile = Annotated[
+    Path | None,
+    typer.Option("--companies-file", help="YAML registry overrides merged over the bundled registry."),
+]
+JsonFlag = Annotated[bool, typer.Option("--json", help="Machine-readable output.")]
+
+
+@app.command()
+def check(
+    companies: CompaniesArg = None,
+    role: Annotated[str | None, typer.Option(help="Search term for boards that search by keyword.")] = None,
+    companies_file: CompaniesFile = None,
+    as_json: JsonFlag = False,
+) -> None:
+    """Check that each company's career site answers and parses. Exits 1 if any fail."""
+    registry = load_registry(companies_file)
+    names = companies or [e.name for e in registry.entries if e.resolved]
+    results, unresolved = check_sources(names, registry=registry, role=role)
+    failed = [r for r in results if not r.ok]
+
+    if as_json:
+        typer.echo(json.dumps({
+            "results": [
+                {"company": r.company, "source": r.source, "status": r.status, "ok": r.ok,
+                 "total_jobs": r.total_jobs, "dated_jobs": r.dated_jobs, "sample_titles": r.sample_titles,
+                 "error": r.error, "elapsed_ms": r.elapsed_ms}
+                for r in results
+            ],
+            "unresolved": unresolved,
+        }, indent=2))
+        raise typer.Exit(1 if failed or unresolved else 0)
+
+    if not results and not unresolved:
+        typer.echo("Nothing to check.")
+        raise typer.Exit(1)
+    for r in sorted(results, key=lambda r: r.company.lower()):
+        typer.echo(f"[{r.status}] {r.company} ({r.source}) - {r.elapsed_ms}ms")
+        if r.error:
+            typer.echo(f"    error: {r.error}")
+        else:
+            typer.echo(f"    {r.total_jobs} posting(s) returned, {r.dated_jobs} with a usable date")
+            for title in r.sample_titles:
+                typer.echo(f"      - {title}")
+    for name in unresolved:
+        entry = registry.lookup(name)
+        note = f" ({entry.note})" if entry and entry.note else ""
+        typer.echo(f"[UNRESOLVED] {name} - no board configured{note}")
+    typer.echo(f"\n{len(results) - len(failed)}/{len(results)} board(s) reachable.")
+    raise typer.Exit(1 if failed or unresolved else 0)
+
+
+@app.command()
+def discover(
+    companies: Annotated[list[str], typer.Argument(help="Companies to find a job board for.")],
+    out: Annotated[Path, typer.Option(help="Where to write the boards found, as a registry overrides file.")] = Path(
+        "discovered.yaml"
+    ),
+    companies_file: CompaniesFile = None,
+    as_json: JsonFlag = False,
+) -> None:
+    """Probe common job-board vendors for companies with no configured board."""
+    registry = load_registry(companies_file)
+    results = discover_boards(companies, registry)
+    out.write_text(to_registry_yaml(results))
+
+    if as_json:
+        typer.echo(json.dumps([
+            {"company": r.company, "found": r.found,
+             "provider": r.source.provider if r.source else None,
+             "config": r.source.config if r.source else None,
+             "total_jobs": r.total_jobs, "sample_titles": r.sample_titles,
+             "attempts": [{"provider": a.provider, "config": a.config, "outcome": a.outcome, "detail": a.detail}
+                          for a in r.attempts]}
+            for r in results
+        ], indent=2))
+        return
+
+    if not results:
+        typer.echo("Every company already has a configured board - nothing to discover.")
+    for r in results:
+        if r.found:
+            typer.echo(f"[FOUND] {r.company} -> {r.source.provider} {r.source.config} "
+                       f"({r.total_jobs}+ postings, {len(r.attempts)} probe(s), {r.elapsed_ms}ms)")
+            for title in r.sample_titles:
+                typer.echo(f"      - {title}")
+        else:
+            typer.echo(f"[NOT FOUND] {r.company} ({len(r.attempts)} probe(s), {r.elapsed_ms}ms)")
+            for a in r.attempts[-2:]:
+                typer.echo(f"      last tried {a.provider} {a.config}: {a.outcome} {a.detail}")
+    typer.echo(f"\n{sum(r.found for r in results)}/{len(results)} discovered; wrote {out}")
+
+
+if __name__ == "__main__":
+    app()
