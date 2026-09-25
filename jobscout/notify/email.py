@@ -94,3 +94,15 @@ class SmtpSender:
 
 def sender_from_settings(settings: SmtpSettings) -> SmtpSender | None:
     return SmtpSender(settings) if settings.configured else None
+
+
+def send_test_email(settings: SmtpSettings, to: str, *, password: str | None = None) -> None:
+    """The "Send test email" button: proves host, port, security and login in one go."""
+    digest = Digest(
+        subject="JobScout: test email",
+        html="<p>This is a test from <strong>JobScout</strong>. Your email settings work.</p>",
+        text="This is a test from JobScout. Your email settings work.",
+        shown=0,
+        total=0,
+    )
+    SmtpSender(settings, password).send(digest, to)

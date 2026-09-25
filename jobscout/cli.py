@@ -372,6 +372,102 @@ def search_edit(search: SearchOpt = "default", config: ConfigOpt = None) -> None
     typer.echo("Saved.")
 
 
+@search_app.command("import")
+def search_import(
+    path: Annotated[Path, typer.Argument(exists=True, dir_okay=False, help="A search YAML, or FaangScout 1.0's scout.yaml.")],
+    search: SearchOpt = "default",
+    config: ConfigOpt = None,
+) -> None:
+    """Replace a saved search with one from a YAML file (keeps its schedule and recipient if the file has none)."""
+    import yaml
+
+    from .context import open_app
+    from .searches import get_search, save_search, search_from_yaml
+
+    ctx = open_app(config)
+    imported = search_from_yaml(yaml.safe_load(path.read_text()) or {}, search_id=search)
+    existing = get_search(ctx.engine, search)
+    if existing is not None:
+        keep = {k: getattr(existing, k) for k in ("schedule", "email_to") if not getattr(imported, k)}
+        imported = imported.model_copy(update=keep)
+    save_search(ctx.engine, imported)
+    typer.echo(f"Imported {len(imported.companies)} companies into search {imported.id!r}.")
+
+
+@search_app.command("export")
+def search_export(
+    path: Annotated[Path, typer.Argument(dir_okay=False, help="Where to write the YAML.")],
+    search: SearchOpt = "default",
+    config: ConfigOpt = None,
+) -> None:
+    """Write a saved search to a YAML file."""
+    import yaml
+
+    from .context import open_app
+    from .searches import get_search
+
+    found = get_search(open_app(config).engine, search)
+    if found is None:
+        typer.echo(f"No saved search {search!r}.", err=True)
+        raise typer.Exit(1)
+    path.write_text(yaml.safe_dump(found.model_dump(mode="json"), sort_keys=False, allow_unicode=True))
+    typer.echo(f"Wrote {path}.")
+
+
+@app.command()
+def schedule(
+    list_only: Annotated[bool, typer.Option("--list", help="Show when each search runs next, then exit.")] = False,
+    config: ConfigOpt = None,
+) -> None:
+    """Run scheduled searches in the foreground (keep this running, or use an OS cron with `jobscout run`)."""
+    import logging
+
+    from .context import open_app
+    from .scheduler import ScoutScheduler, describe
+    from .searches import list_searches
+
+    ctx = open_app(config)
+    scheduler = ScoutScheduler(ctx)
+    schedules = {s.id: s.schedule for s in list_searches(ctx.engine, active_only=True)}
+    upcoming = scheduler.upcoming()
+    if not upcoming:
+        typer.echo("No active search has a schedule - set one in the app (Email & schedule) or `jobscout search edit`.")
+        if list_only:
+            return
+    for search_id, when in upcoming:
+        next_run = when.strftime("%a %Y-%m-%d %H:%M %Z") if when else "invalid schedule"
+        typer.echo(f"{search_id}: {describe(schedules[search_id])} - next {next_run}")
+    if list_only:
+        return
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    typer.echo("Scheduler running; Ctrl+C to stop.")
+    try:
+        scheduler.start()
+    except (KeyboardInterrupt, SystemExit):
+        typer.echo("Stopped.")
+
+
+email_app = typer.Typer(help="Email settings.", no_args_is_help=True)
+app.add_typer(email_app, name="email")
+
+
+@email_app.command("test")
+def email_test(
+    to: Annotated[str, typer.Option(help="Recipient address.")],
+    config: ConfigOpt = None,
+) -> None:
+    """Send a test email with the SMTP settings in config.yaml."""
+    from .notify.email import EmailError, send_test_email
+    from .settings import load_settings
+
+    try:
+        send_test_email(load_settings(config).smtp, to)
+    except EmailError as exc:
+        typer.echo(f"Failed: {exc}", err=True)
+        raise typer.Exit(1) from exc
+    typer.echo(f"Sent a test email to {to}.")
+
+
 def _print_profile(profile) -> None:
     rows = [
         ("Name", profile.name),

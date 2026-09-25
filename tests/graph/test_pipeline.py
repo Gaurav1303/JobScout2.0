@@ -136,3 +136,10 @@ def test_progress_updates_name_each_step(app):
     assert nodes == ["load_profile", "build_criteria", "resolve_companies", "fetch_company", "date_and_window",
                      "prefilter", "enrich_details", "experience_filter", "rank", "drop_already_sent", "compose_digest",
                      "approve"]
+
+
+def test_checkpoints_are_checked_in_strict_mode():
+    """So a type missing from graph.build.CHECKPOINT_TYPES fails these tests."""
+    from langgraph.checkpoint.serde import _msgpack
+
+    assert _msgpack.STRICT_MSGPACK_ENABLED

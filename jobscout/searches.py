@@ -102,6 +102,37 @@ def delete_search(engine: Engine, search_id: str) -> None:
             session.commit()
 
 
+def search_from_yaml(data: dict, *, search_id: str = DEFAULT_SEARCH_ID) -> Search:
+    """A search from YAML: JobScout 2.0's own export, or FaangScout 1.0's scout.yaml.
+
+    1.0 keys: role, hours, location, experience (years, or {years, sde}),
+    companies, include_undated, limit. As in 1.0, an experience setting
+    also accepts titles at SDE-2 on their company's ladder unless it says otherwise.
+    """
+    if "settings" in data:
+        return Search.model_validate({**data, "id": data.get("id") or search_id})
+    companies = data.get("companies") or []
+    if isinstance(companies, str):
+        companies = [c.strip() for c in companies.split(",")]
+    experience = data.get("experience")
+    years, sde = None, None
+    if isinstance(experience, dict):
+        years, sde = experience.get("years"), experience.get("sde", 2)
+    elif experience is not None:
+        years, sde = float(experience), 2
+    settings = SearchSettings(
+        roles=[data["role"]] if data.get("role") else [],
+        locations=[data["location"]] if data.get("location") else [],
+        years_experience=years,
+        sde_level=sde,
+        include_undated=bool(data.get("include_undated", False)),
+        max_results=int(data.get("limit") or 50),
+    )
+    return Search(id=search_id, name=data.get("name") or "Imported from scout.yaml",
+                  companies=list(dict.fromkeys(str(c).strip() for c in companies if str(c).strip())),
+                  settings=settings, window_hours=float(data.get("hours", 24)))
+
+
 def ensure_default_search(engine: Engine, registry: CompanyRegistry) -> Search:
     """The default search, created (every covered company selected) on first use."""
     existing = get_search(engine, DEFAULT_SEARCH_ID)

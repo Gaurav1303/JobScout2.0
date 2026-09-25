@@ -120,3 +120,19 @@ def test_default_search_selects_every_covered_company(app, board):
     covered = [e.name for e in app_registry(app.engine).entries if e.resolved]
     assert sorted(search.companies, key=str.lower) == sorted(covered, key=str.lower)
     assert "Walmart" not in search.companies and "Stripe" in search.companies
+
+
+def test_scheduled_run_emails_a_real_smtp_server(app, board, smtp_server, monkeypatch):
+    from jobscout.notify.email import SmtpSender
+    from jobscout.settings import SmtpSettings
+
+    controller, inbox = smtp_server
+    save(app, DEMO[:2], roles=["backend engineer"], email_to="me@example.com")
+    sender = SmtpSender(SmtpSettings(host=controller.hostname, port=controller.port, security="none",
+                                     username="me@example.com"), password="app-password")
+    result = run_search(app, mode="send", http=http(), sender=sender)
+    assert result.status == "sent"
+    [(mail_from, rcpt, message)] = inbox.messages
+    assert rcpt == ["me@example.com"] and message["Subject"].startswith("JobScout: 4 new matches (last 24h)")
+    html = message.get_body(("html",)).get_content()
+    assert "Senior Backend Engineer" in html and "example-lever.test/demo/200" in html

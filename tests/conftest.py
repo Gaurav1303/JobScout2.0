@@ -2,16 +2,22 @@
 
 from __future__ import annotations
 
+import email
 import importlib.util
 import os
+import socket
+from email import policy
 from pathlib import Path
-
-# Checkpoints may only rebuild allow-listed types; a type missing from
-# graph.build.CHECKPOINT_TYPES then fails tests instead of passing with a warning.
-os.environ.setdefault("LANGGRAPH_STRICT_MSGPACK", "true")
 
 import httpx
 import pytest
+from aiosmtpd.controller import Controller
+from aiosmtpd.smtp import AuthResult
+
+# Checkpoints may only rebuild allow-listed types; a type missing from
+# graph.build.CHECKPOINT_TYPES then fails tests instead of passing with a warning.
+# (LangGraph reads this when first imported, which happens after conftest loads.)
+os.environ.setdefault("LANGGRAPH_STRICT_MSGPACK", "true")
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -51,3 +57,36 @@ def fixture_board(monkeypatch, tmp_path):
     finally:
         server.shutdown()
         server.server_close()
+
+
+class Inbox:
+    def __init__(self):
+        self.messages = []
+
+    async def handle_DATA(self, server, session, envelope):  # noqa: N802 - aiosmtpd's hook name
+        self.messages.append((envelope.mail_from, list(envelope.rcpt_tos),
+                              email.message_from_bytes(envelope.content, policy=policy.default)))
+        return "250 OK"
+
+
+def free_port() -> int:
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+@pytest.fixture
+def smtp_server():
+    inbox = Inbox()
+
+    def authenticate(server, session, envelope, mechanism, auth_data):
+        ok = auth_data.login == b"me@example.com" and auth_data.password == b"app-password"
+        return AuthResult(success=ok, handled=False)  # handled=False: the server sends the 235/535
+
+    controller = Controller(inbox, hostname="127.0.0.1", port=free_port(), authenticator=authenticate,
+                            auth_require_tls=False)
+    controller.start()
+    try:
+        yield controller, inbox
+    finally:
+        controller.stop()

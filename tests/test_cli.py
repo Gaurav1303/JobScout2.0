@@ -103,3 +103,32 @@ def test_discover_skips_companies_that_already_have_a_board(tmp_path):
     assert result.exit_code == 0, result.output
     assert "nothing to discover" in result.output
     assert out.read_text().strip().endswith("companies: []")
+
+
+def test_search_import_export_and_schedule_list(tmp_path, monkeypatch):
+    monkeypatch.setenv("JOBSCOUT_HOME", str(tmp_path / "home"))
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "scout.yaml").write_text("role: software engineer\nhours: 48\nlocation: India\ncompanies: [Stripe, Adobe]\n")
+    result = runner.invoke(app, ["search", "import", "scout.yaml"])
+    assert result.exit_code == 0 and "Imported 2 companies" in result.output
+
+    assert runner.invoke(app, ["schedule", "--list"]).output.startswith("No active search has a schedule")
+
+    exported = tmp_path / "out.yaml"
+    assert runner.invoke(app, ["search", "export", str(exported)]).exit_code == 0
+    import yaml
+
+    data = yaml.safe_load(exported.read_text())
+    assert data["window_hours"] == 48 and data["settings"]["roles"] == ["software engineer"]
+    data["schedule"] = "45 8 * * 1-5"
+    exported.write_text(yaml.safe_dump(data))
+    assert runner.invoke(app, ["search", "import", str(exported)]).exit_code == 0
+    listed = runner.invoke(app, ["schedule", "--list"])
+    assert "default: weekdays at 08:45 - next" in listed.output
+
+
+def test_email_test_reports_missing_settings(tmp_path, monkeypatch):
+    monkeypatch.setenv("JOBSCOUT_HOME", str(tmp_path))
+    monkeypatch.chdir(tmp_path)
+    result = runner.invoke(app, ["email", "test", "--to", "me@example.com"])
+    assert result.exit_code == 1 and "isn't set up" in result.output
