@@ -44,7 +44,8 @@ def serializer() -> JsonPlusSerializer:
 
 def sqlite_checkpointer(path: str | Path) -> SqliteSaver:
     Path(path).parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(str(path), check_same_thread=False)
+    # The scheduler and the UI may write at once; wait for the lock rather than fail.
+    conn = sqlite3.connect(str(path), check_same_thread=False, timeout=30)
     return SqliteSaver(conn, serde=serializer())
 
 

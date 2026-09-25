@@ -101,3 +101,14 @@ def test_empty_keyword_only_digest():
     assert "Keyword-only mode" in digest.html and "Keyword-only mode" in digest.text
     assert "No new openings matched in the last 7d." in digest.text
     assert "Stripe: no new postings in the last 7d" in digest.text
+
+
+def test_only_web_links_reach_the_email():
+    from jobscout.notify.digest import safe_url
+
+    assert safe_url("https://x/1") == "https://x/1" and safe_url(" http://x ") == "http://x"
+    assert safe_url("javascript:alert(1)") == "#" and safe_url("data:text/html,hi") == "#" and safe_url("") == "#"
+    evil = ScoredJob(replace(job("Engineer"), url="javascript:alert(document.cookie)"))
+    digest = compose(search_name="S", criteria=CRITERIA, matches=[evil], overflow=0, summary=[], sources=[],
+                     warnings=[], keyword_only=True, now=NOW)
+    assert "javascript:" not in digest.html and 'href="#"' in digest.html

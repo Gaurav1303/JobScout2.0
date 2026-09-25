@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from urllib.parse import urlparse
 
 from jinja2 import Environment, PackageLoader, select_autoescape
 
@@ -31,6 +32,12 @@ _env = Environment(
     trim_blocks=True,
     lstrip_blocks=True,
 )
+
+
+def safe_url(url: str) -> str:
+    """Only http(s) links reach the email: a board could hand us ``javascript:`` or ``data:`` URLs."""
+    scheme = urlparse((url or "").strip()).scheme.lower()
+    return url.strip() if scheme in ("http", "https") else "#"
 
 
 def format_age(job: Job, *, now: datetime | None = None) -> str:
@@ -75,7 +82,7 @@ def compose(
         {
             "company": sj.job.company,
             "title": sj.job.title,
-            "url": sj.job.url,
+            "url": safe_url(sj.job.url),
             "location": sj.job.location_text or "—",
             "age": format_age(sj.job, now=now),
             "experience": sj.job.experience.display() if sj.job.experience else "—",

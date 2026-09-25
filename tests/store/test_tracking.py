@@ -26,7 +26,7 @@ class TestSeenStore:
     def test_old_entries_expire(self):
         engine = make_engine(":memory:")
         store = SeenStore(engine, "s")
-        store.mark([undated("old")], now=DAY1 - timedelta(days=40))
+        store.mark([undated("old")], now=DAY1 - timedelta(days=100))
         store.mark([undated("new")], now=DAY1)
         store.prune(now=DAY1)
         assert store.filter_new([undated("old"), undated("new")]) == [undated("old")]

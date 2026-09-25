@@ -1,0 +1,5 @@
+# No language model: keyword matching only, nothing is sent to any AI provider.
+# Profiles come from simple resume heuristics (review them), roles match by title keywords,
+# and matches have no fit score.
+llm:
+  enabled: false

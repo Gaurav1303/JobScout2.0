@@ -21,7 +21,8 @@ from ..boards.seen import job_key
 from .db import aware
 from .models import FirstSeen, FirstSeenBoard, SeenJob
 
-SEEN_RETENTION = timedelta(days=30)
+#: Longer than the longest time window (60 days), so an old posting is never re-sent.
+SEEN_RETENTION = timedelta(days=90)
 FIRST_SEEN_RETENTION = timedelta(days=60)
 
 

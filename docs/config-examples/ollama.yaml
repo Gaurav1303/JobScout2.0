@@ -1,0 +1,11 @@
+# A local model through Ollama: nothing leaves your machine, no key needed.
+#   ollama pull qwen3:8b
+llm:
+  default:
+    provider: ollama
+    model: qwen3:8b
+    base_url: http://localhost:11434
+    requests_per_second: 0          # no need to rate-limit a local server
+    timeout: 300                    # local models can be slow on long batches
+  budget:
+    max_jobs_judged_per_run: 150    # keep runs short on a laptop

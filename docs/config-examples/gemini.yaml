@@ -1,0 +1,6 @@
+# Google Gemini for every task. Key: GOOGLE_API_KEY in .env (from Google AI Studio).
+llm:
+  default:
+    provider: google_genai
+    model: gemini-2.5-flash
+    api_key_env: GOOGLE_API_KEY

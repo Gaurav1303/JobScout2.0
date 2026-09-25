@@ -4,6 +4,7 @@ import pandas as pd
 import streamlit as st
 import streamlit.components.v1 as components
 
+from jobscout.health import board_health
 from jobscout.service import FAILED, list_runs, retry_run
 from jobscout.ui.common import app
 
@@ -21,6 +22,14 @@ table = pd.DataFrame([{
     "Funnel": " → ".join(str(r.counts[k]) for k in STAGES if k in (r.counts or {})),
 } for r in runs])
 st.dataframe(table, hide_index=True, width="stretch")
+
+failing = [b for b in board_health(ctx.engine, last_runs=10) if b.failures]
+if failing:
+    with st.expander(f"⚠️ {len(failing)} career site(s) failed in recent runs"):
+        st.caption("A board that fails run after run has usually moved. Check it on the Companies page.")
+        st.dataframe(pd.DataFrame([{"Company": b.company, "Board": b.source, "OK": f"{b.runs - b.failures}/{b.runs}",
+                                    "Failing in a row": b.streak, "Last error": b.last_error[:160]} for b in failing]),
+                     hide_index=True, width="stretch")
 
 chosen = st.selectbox("Open a run", [r.id for r in runs], format_func=lambda i: f"Run {i}")
 run = next(r for r in runs if r.id == chosen)

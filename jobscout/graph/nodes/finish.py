@@ -10,6 +10,7 @@ from langgraph.types import interrupt
 from ...boards.models import ScoredJob
 from ...boards.seen import job_key
 from ...filters.base import reject
+from ...health import STREAK_WARNING, failing_streaks
 from ...notify.digest import compose
 from ...notify.summary import company_summary
 from ...store.tracking import SeenStore
@@ -58,10 +59,17 @@ def drop_already_sent(state: ScoutState, runtime: Runtime[ScoutContext]) -> dict
     }
 
 
-def compose_digest(state: ScoutState) -> dict:
+def compose_digest(state: ScoutState, runtime: Runtime[ScoutContext]) -> dict:
     criteria = state["criteria"]
     matches = state.get("matches", [])
     overflow = state.get("overflow", [])
+    failing = [(s.company, s.source) for s in state.get("source_reports", []) if not s.ok]
+    warnings = list(state.get("warnings", []))
+    streaks = failing_streaks(runtime.context.engine, state["search_id"], failing) if failing else {}
+    for (company, source), streak in sorted(streaks.items()):
+        if streak >= STREAK_WARNING:
+            warnings.append(f"{company}'s job board ({source}) has failed {streak} runs in a row - it may have moved. "
+                            f"`jobscout check \"{company}\"` shows the error.")
     summary = company_summary(
         state.get("companies", []),
         matches=matches,
@@ -77,7 +85,7 @@ def compose_digest(state: ScoutState) -> dict:
         overflow=len(overflow),
         summary=summary,
         sources=state.get("source_reports", []),
-        warnings=state.get("warnings", []),
+        warnings=warnings,
         keyword_only=state.get("keyword_only", True),
         now=state["started_at"],
     )

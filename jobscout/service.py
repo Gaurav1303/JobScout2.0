@@ -113,6 +113,8 @@ def resume_run(
     row = _run_row(app, run_id)
     if row.status != AWAITING_APPROVAL:
         raise ValueError(f"run {run_id} isn't waiting for approval (it's {row.status})")
+    if not row.thread_id:
+        raise ValueError(f"run {run_id} is too old to resume; run the search again")
     deps = _Deps(http=http, llm=llm, sender=sender)
     return _drive(app, run_id, row.thread_id, Command(resume=decision), deps, on_update, mode=row.mode)
 
@@ -188,6 +190,8 @@ def _record(app: AppContext, run_id: int, status: str, values: dict, digest: Dig
         row.status = status
         row.error = error
         row.counts = dict(values.get("counts", {}))
+        row.boards = [{"company": s.company, "source": s.source, "fetched": s.fetched, "error": s.error,
+                       "elapsed_ms": s.elapsed_ms} for s in values.get("source_reports", [])]
         row.matches = digest.total if digest else 0
         if digest is not None:
             row.digest_subject = digest.subject
@@ -206,6 +210,20 @@ def _run_row(app: AppContext, run_id: int) -> RunRow:
         if row is None:
             raise KeyError(f"no run {run_id}")
         return row
+
+
+def load_run(app: AppContext, run_id: int) -> RunResult:
+    """A run's latest state from its checkpoint - e.g. a preview still waiting for Send / Discard."""
+    row = _run_row(app, run_id)
+    values: dict[str, Any] = {}
+    if row.thread_id and app.settings.checkpoint_path.exists():
+        checkpointer = sqlite_checkpointer(app.settings.checkpoint_path)
+        try:
+            values = dict(build_graph(checkpointer).get_state({"configurable": {"thread_id": row.thread_id}}).values)
+        finally:
+            checkpointer.conn.close()
+    return RunResult(run_id=row.id, thread_id=row.thread_id, status=row.status, digest=values.get("digest"),
+                     values=values, error=row.error)
 
 
 def list_runs(app: AppContext, search_id: str | None = None, *, limit: int = 50) -> list[RunRow]:

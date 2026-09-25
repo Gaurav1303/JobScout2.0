@@ -130,3 +130,21 @@ def test_run_preview_then_discard_then_history(home, fixture_board, monkeypatch)
     history = page("History")
     assert not history.exception and history.selectbox[0].value == 1
     assert "discarded" in history.dataframe[0].value["Status"].tolist()
+
+
+def test_run_page_restores_a_waiting_preview(home, fixture_board, monkeypatch):
+    import httpx
+
+    from jobscout.searches import Search, save_search
+    from jobscout.service import run_search
+
+    monkeypatch.setenv("JOBSCOUT_COMPANIES_FILE", str(fixture_board[1]))
+    ctx = open_app(settings=AppSettings(data_dir=home))
+    save_search(ctx.engine, Search(companies=["Demo Lever Co"], settings={"roles": ["backend engineer"]}, email_to="me@example.com"))
+    run_search(ctx, mode="preview", http=httpx.Client(transport=httpx.HTTPTransport()))
+
+    at = page("Run")  # a fresh session, e.g. after a reload
+    assert not at.exception, at.exception
+    assert "is waiting for you to send or discard it" in at.info[-1].value
+    button(at, "Discard").click().run()
+    assert list_runs(ctx)[0].status == "discarded"

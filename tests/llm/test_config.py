@@ -80,3 +80,16 @@ def test_example_config_is_valid():
     settings = AppSettings.model_validate(data)
     assert settings.llm.for_role("resume_extractor").describe() == "anthropic:claude-sonnet-5"
     assert settings.llm.for_role("role_expander").describe() == "openai:gpt-4.1-mini"
+
+
+def test_every_documented_example_config_is_valid():
+    from pathlib import Path
+
+    import yaml
+
+    examples = sorted((Path(__file__).parents[2] / "docs" / "config-examples").glob("*.yaml"))
+    assert len(examples) >= 6
+    for path in examples:
+        settings = AppSettings.model_validate(yaml.safe_load(path.read_text()))
+        judge = settings.llm.for_role("relevance_judge")
+        assert (judge is None) == (path.stem == "keyword-only"), path.name

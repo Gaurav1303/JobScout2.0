@@ -10,6 +10,7 @@ from sqlmodel import Session, select
 from .context import AppContext
 from .graph import sqlite_checkpointer
 from .llm import LLMCache
+from .service import AWAITING_APPROVAL
 from .store.db import aware
 from .store.models import RunRow
 from .store.tracking import FirstSeenStore, SeenStore
@@ -41,6 +42,8 @@ def prune(app: AppContext, *, now: datetime | None = None) -> dict[str, int]:
             for row in old:
                 row = session.get(RunRow, row.id)
                 row.thread_id = ""
+                if row.status == AWAITING_APPROVAL:
+                    row.status = "expired"
                 session.add(row)
             session.commit()
     result = {"llm_cache_rows": cache_rows, "checkpoint_threads": threads}

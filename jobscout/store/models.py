@@ -107,6 +107,8 @@ class RunRow(SQLModel, table=True):
     finished_at: datetime | None = None
     #: Jobs remaining after each stage: {"fetched": 812, "in_window": 40, ...}.
     counts: dict[str, int] = Field(default_factory=dict, sa_column=Column(JSON))
+    #: Every board's outcome: [{company, source, fetched, error, elapsed_ms}] - for health reporting.
+    boards: list[dict[str, Any]] = Field(default_factory=list, sa_column=Column(JSON))
     matches: int = 0
     digest_subject: str = ""
     digest_html: str = ""

@@ -1,0 +1,7 @@
+# Anthropic for every task. Key: ANTHROPIC_API_KEY in .env.
+llm:
+  default:
+    provider: anthropic
+    model: claude-sonnet-5
+    api_key_env: ANTHROPIC_API_KEY
+    max_tokens: 4096

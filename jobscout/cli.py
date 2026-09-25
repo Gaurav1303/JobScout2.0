@@ -67,6 +67,11 @@ def check(
         note = f" ({entry.note})" if entry and entry.note else ""
         typer.echo(f"[UNRESOLVED] {name} - no board configured{note}")
     typer.echo(f"\n{len(results) - len(failed)}/{len(results)} board(s) reachable.")
+    from .health import by_provider
+
+    summary = by_provider((r.source, r.ok) for r in results)
+    if len(summary) > 1:
+        typer.echo("By provider: " + ", ".join(f"{p} {ok}/{total}" for p, ok, total in summary))
     raise typer.Exit(1 if failed or unresolved else 0)
 
 
@@ -76,12 +81,21 @@ def discover(
     out: Annotated[Path, typer.Option(help="Where to write the boards found, as a registry overrides file.")] = Path(
         "discovered.yaml"
     ),
+    careers_url: Annotated[str | None, typer.Option(help="The company's careers page: find the board it links to.")] = None,
     companies_file: CompaniesFile = None,
     as_json: JsonFlag = False,
 ) -> None:
     """Probe common job-board vendors for companies with no configured board."""
     registry = load_registry(companies_file)
-    results = discover_boards(companies, registry)
+    if careers_url:
+        from .boards.probe_url import discover_from_url
+
+        if len(companies) != 1:
+            typer.echo("--careers-url takes exactly one company name.", err=True)
+            raise typer.Exit(2)
+        results = [discover_from_url(companies[0], careers_url)]
+    else:
+        results = discover_boards(companies, registry)
     out.write_text(to_registry_yaml(results))
 
     if as_json:
@@ -262,6 +276,10 @@ def run(
 
     ctx = open_app(config)
     result = run_search(ctx, search, mode="dry_run" if dry_run else "send", on_update=_progress(verbose))
+    if not dry_run:
+        from .maintenance import prune
+
+        prune(ctx)  # the scheduler does this nightly; `run` from an OS cron needs it too
     _report_run(result, print_digest=dry_run)
 
 
@@ -468,6 +486,29 @@ def ui(
                "--browser.gatherUsageStats", "false", "--client.toolbarMode", "minimal",
                "--server.headless", "true" if headless else "false"]
     raise typer.Exit(subprocess.call(command, env=env))
+
+
+@app.command()
+def health(
+    runs: Annotated[int, typer.Option(help="How many recent runs to look at.")] = 10,
+    config: ConfigOpt = None,
+) -> None:
+    """Which career sites have been failing across recent runs."""
+    from .context import open_app
+    from .health import board_health, by_provider
+
+    boards = board_health(open_app(config).engine, last_runs=runs)
+    if not boards:
+        typer.echo("No runs recorded yet.")
+        return
+    failing = [b for b in boards if b.failures]
+    if not failing:
+        typer.echo(f"All {len(boards)} boards answered in every one of the last {runs} runs.")
+    for b in failing:
+        streak = f", failing {b.streak} runs in a row" if b.streak > 1 else ""
+        typer.echo(f"[{b.runs - b.failures}/{b.runs} ok{streak}] {b.company} ({b.source}): {b.last_error[:140]}")
+    rates = by_provider((b.source, b.failures == 0) for b in boards)
+    typer.echo("\nBoards with no failures, by provider: " + ", ".join(f"{p} {ok}/{total}" for p, ok, total in rates))
 
 
 email_app = typer.Typer(help="Email settings.", no_args_is_help=True)

@@ -4,8 +4,8 @@ import pandas as pd
 import streamlit as st
 import streamlit.components.v1 as components
 
-from jobscout.notify.digest import format_age
-from jobscout.service import AWAITING_APPROVAL, FAILED, get_run, list_runs, resume_run, retry_run, run_search
+from jobscout.notify.digest import format_age, safe_url
+from jobscout.service import AWAITING_APPROVAL, FAILED, get_run, list_runs, load_run, resume_run, retry_run, run_search
 from jobscout.ui.common import app, current_search, keyword_only_note
 
 STEPS = {
@@ -66,9 +66,10 @@ if preview or dry:
     st.session_state["last_result"] = result
 
 result = st.session_state.get("last_result")
-pending = [r for r in list_runs(ctx, search.id, limit=20) if r.status == AWAITING_APPROVAL]
+pending = [r for r in list_runs(ctx, search.id, limit=20) if r.status == AWAITING_APPROVAL and r.thread_id]
 if result is None and pending:
     st.info(f"Run {pending[0].id} from {pending[0].started_at:%Y-%m-%d %H:%M} UTC is waiting for you to send or discard it.")
+    result = load_run(ctx, pending[0].id)
 
 if result is not None and result.digest is not None:
     matches = result.matches
@@ -76,7 +77,7 @@ if result is not None and result.digest is not None:
     if matches:
         scored = any(sj.fit_score is not None for sj in matches)
         rows = [{
-            "Company": sj.job.company, "Role": sj.job.title, "Link": sj.job.url,
+            "Company": sj.job.company, "Role": sj.job.title, "Link": safe_url(sj.job.url),
             "Location": sj.job.location_text or "—", "Posted": format_age(sj.job),
             "Experience": sj.job.experience.display() if sj.job.experience else "—",
             **({"Fit": sj.fit_score, "Why": sj.reason} if scored else {}),

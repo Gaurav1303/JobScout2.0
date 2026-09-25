@@ -1,0 +1,11 @@
+# Any OpenAI-compatible server: LM Studio, vLLM, llama.cpp's server, LocalAI, OpenRouter...
+# Small models without tool calling fall back to JSON-in-the-prompt automatically;
+# set structured_output: prompt to skip the first attempt.
+llm:
+  default:
+    provider: openai_compatible
+    model: qwen2.5-7b-instruct      # the name your server lists
+    base_url: http://localhost:1234/v1
+    api_key_env: LOCAL_LLM_KEY      # optional: most local servers accept any key
+    structured_output: auto
+    requests_per_second: 0

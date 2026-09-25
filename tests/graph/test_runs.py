@@ -29,11 +29,20 @@ def pairs(result):
 
 def test_same_matches_as_faangscout_1_on_the_fixtures(app, board):
     """1.0 with --role "backend engineer" --hours 24 finds these two postings on every fixture board."""
+    from datetime import UTC, datetime, timedelta
+
     save(app, DEMO, roles=["backend engineer"])
     result = run_search(app, mode="dry_run", http=http())
-    expected = sorted((c, t) for c in DEMO for t in ("Senior Backend Engineer", "Backend Engineer, Payments"))
-    assert pairs(result) == expected
-    assert result.digest.subject.startswith("JobScout: 10 new matches (last 24h)")
+    expected = [(c, t) for c in DEMO for t in ("Senior Backend Engineer", "Backend Engineer, Payments")]
+    # Amazon's dates are day-only, so its 44h-old "Engineering Manager, Backend" gets the rest of
+    # its day as grace (as in 1.0) - inside a 24h window at some hours of the day.
+    started = result.values["started_at"]
+    posted_day = (started - timedelta(hours=44)).replace(hour=0, minute=0, second=0, microsecond=0, tzinfo=UTC)
+    if posted_day + timedelta(hours=24) >= started - timedelta(hours=24):
+        expected.append(("Demo Amazon", "Engineering Manager, Backend"))
+    assert pairs(result) == sorted(expected)
+    assert datetime.now(UTC) >= started
+    assert result.digest.subject.startswith(f"JobScout: {len(expected)} new matches (last 24h)")
     assert all(s.ok for s in result.values["source_reports"])
 
 
@@ -136,3 +145,21 @@ def test_scheduled_run_emails_a_real_smtp_server(app, board, smtp_server, monkey
     assert rcpt == ["me@example.com"] and message["Subject"].startswith("JobScout: 4 new matches (last 24h)")
     html = message.get_body(("html",)).get_content()
     assert "Senior Backend Engineer" in html and "example-lever.test/demo/200" in html
+
+
+def test_a_waiting_preview_can_be_reloaded_and_expires_after_pruning(app, board):
+    from datetime import UTC, datetime, timedelta
+
+    from jobscout.maintenance import prune
+    from jobscout.service import load_run
+
+    save(app, DEMO[:1], roles=["backend engineer"])
+    preview = run_search(app, mode="preview", http=http(), sender=RecordingSender())
+    loaded = load_run(app, preview.run_id)
+    assert loaded.status == "awaiting_approval" and loaded.digest == preview.digest and len(loaded.matches) == 2
+
+    prune(app, now=datetime.now(UTC) + timedelta(days=15))
+    assert get_run(app, preview.run_id).status == "expired"
+    with pytest.raises(ValueError, match="isn't waiting"):
+        resume_run(app, preview.run_id, "send", http=http(), sender=RecordingSender())
+    assert load_run(app, preview.run_id).values == {}
