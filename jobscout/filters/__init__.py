@@ -2,7 +2,7 @@
 
 from .base import STAGES, Outcome, reject
 from .employment import by_employment, employment_type
-from .experience import annotate, by_experience
+from .experience import annotate, by_experience, fits_experience
 from .keywords import by_keywords
 from .location import in_locations, in_work_modes, work_mode
 from .role_prefilter import by_role
@@ -20,6 +20,7 @@ __all__ = [
     "by_seniority",
     "dedupe",
     "employment_type",
+    "fits_experience",
     "in_locations",
     "in_work_modes",
     "reject",

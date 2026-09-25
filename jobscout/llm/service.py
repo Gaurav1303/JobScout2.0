@@ -71,12 +71,16 @@ class LLM:
         messages: list[BaseMessage],
         *,
         prompt_version: str,
-        cache_input: str,
+        cache_input: str | None,
     ) -> T:
-        """``schema`` from ``role``'s model, via the cache when this exact question was asked before."""
+        """``schema`` from ``role``'s model, via the cache when this exact question was asked before.
+
+        ``cache_input`` None skips the call-level cache - for batched tasks that
+        cache each item's answer instead (see ``item_cached`` / ``item_store``).
+        """
         settings = self.model_settings(role)
-        key = cache_key(f"{role}:{schema.__name__}", settings, prompt_version, cache_input)
-        if self.cache is not None:
+        key = cache_key(f"{role}:{schema.__name__}", settings, prompt_version, cache_input) if cache_input is not None else None
+        if self.cache is not None and key is not None:
             hit = self.cache.get(key)
             if hit is not None:
                 with self._lock:
@@ -93,9 +97,23 @@ class LLM:
             on_call=self._count_call,
             on_native_unsupported=lambda: self._prompt_only.add(model_id),
         )
-        if self.cache is not None:
+        if self.cache is not None and key is not None:
             self.cache.put(key, role, result.model_dump(mode="json"))
         return result
+
+    def item_cached(self, role: str, task: str, prompt_version: str, item_input: str) -> dict | None:
+        """One item's cached answer (a single job's verdict), or None."""
+        if self.cache is None:
+            return None
+        hit = self.cache.get(cache_key(task, self.model_settings(role), prompt_version, item_input))
+        if hit is not None:
+            with self._lock:
+                self.cache_hits += 1
+        return hit
+
+    def item_store(self, role: str, task: str, prompt_version: str, item_input: str, value: dict) -> None:
+        if self.cache is not None:
+            self.cache.put(cache_key(task, self.model_settings(role), prompt_version, item_input), task, value)
 
     def budget_left(self) -> int:
         return max(0, self.settings.budget.max_calls_per_run - self.calls)

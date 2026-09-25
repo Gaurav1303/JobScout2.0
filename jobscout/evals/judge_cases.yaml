@@ -1,0 +1,140 @@
+# Labelled cases for the relevance judge: three professions, fictional postings.
+# fit: true = this posting belongs in the candidate's email (relevant, fit_score >= the threshold).
+# Run: `jobscout llm eval`, or `uv run pytest -m eval tests/eval`.
+
+profiles:
+  backend:
+    name: Priya Raman
+    target_roles: [Backend Engineer, Software Engineer]
+    years_experience: 4
+    seniority: mid
+    skills: [Go, Java, Spring Boot, Kafka, PostgreSQL, Redis, AWS, Kubernetes, System Design]
+    locations: [Bengaluru, India]
+    industries: [fintech, e-commerce]
+    summary: Backend engineer building payment and settlement services in Go and Java on AWS.
+  designer:
+    name: Daniel Okafor
+    target_roles: [Product Designer, UX Designer]
+    years_experience: 6.8
+    seniority: senior
+    skills: [Figma, User Research, Prototyping, Design Systems, Interaction Design, Usability Testing]
+    locations: [Berlin, Germany]
+    work_modes: [remote, hybrid]
+    industries: [B2B SaaS]
+    summary: Senior product designer who leads end-to-end design for B2B SaaS and maintains design systems.
+  nurse:
+    name: Maria Gonzalez
+    target_roles: [ICU Registered Nurse, Critical Care Nurse]
+    years_experience: 10
+    seniority: senior
+    skills: [Critical care, Ventilator management, Hemodynamic monitoring, ACLS, CCRN, Epic EHR, Charge nursing]
+    locations: [Austin, Texas]
+    industries: [healthcare]
+    summary: ICU registered nurse with ten years in medical ICU and med-surg, charge nurse and preceptor.
+
+cases:
+  # --- backend engineer ---------------------------------------------------
+  - {profile: backend, fit: true, title: "Backend Engineer, Payments", location: "Bengaluru, India",
+     description: "Build and run payment APIs in Go. Kafka event pipelines, PostgreSQL. 3+ years of backend experience."}
+  - {profile: backend, fit: true, title: "Software Engineer II (Backend)", location: "Bengaluru, India",
+     description: "Java and Spring Boot microservices for our checkout platform; Kafka, Redis. 2-5 years of experience."}
+  - {profile: backend, fit: true, title: "Software Engineer - Ledger Services", location: "Pune, India",
+     description: "Design the double-entry ledger. Java, PostgreSQL, AWS. 3+ years building distributed systems."}
+  - {profile: backend, fit: true, title: "Backend Developer (Go)", location: "Hyderabad, India",
+     description: "Go microservices with gRPC and Redis for a lending product. 3-6 years of experience."}
+  - {profile: backend, fit: true, title: "Software Development Engineer II", location: "Bengaluru, KA, IND",
+     description: "Own services end to end on AWS. Java or Go. 3+ years of non-internship software development experience."}
+  - {profile: backend, fit: true, title: "Platform Engineer, Streaming", location: "Bengaluru, India",
+     description: "Build our Kafka-based streaming platform and the Go services on top of it. Kubernetes. 3+ years."}
+  - {profile: backend, fit: true, title: "Senior Software Engineer, Settlements", location: "Bengaluru, India",
+     description: "Settlement and reconciliation systems in Java/Go. 4+ years of backend experience in fintech."}
+  - {profile: backend, fit: false, title: "Principal Engineer", location: "Bengaluru, India",
+     description: "Set technical direction across 12 teams. 12+ years of experience, including 5 as an architect."}
+  - {profile: backend, fit: false, title: "Frontend Engineer (React)", location: "Bengaluru, India",
+     description: "Build our merchant dashboard in React and TypeScript. CSS, accessibility, design systems."}
+  - {profile: backend, fit: false, title: "Engineering Manager, Payments", location: "Bengaluru, India",
+     description: "Manage and grow a team of 10 engineers. 8+ years of experience including 3+ years managing people."}
+  - {profile: backend, fit: false, title: "Technical Recruiter", location: "Bengaluru, India",
+     description: "Hire backend and mobile engineers; own the pipeline from sourcing to offer."}
+  - {profile: backend, fit: false, title: "Data Scientist", location: "Bengaluru, India",
+     description: "Build fraud-detection models in Python; statistics, experimentation, scikit-learn."}
+  - {profile: backend, fit: false, title: "iOS Engineer", location: "Bengaluru, India",
+     description: "Swift and UIKit for our consumer app. 3+ years of iOS development."}
+  - {profile: backend, fit: false, title: "Software Engineering Intern", location: "Bengaluru, India",
+     description: "Six-month internship for final-year students."}
+  - {profile: backend, fit: false, title: "QA Automation Engineer", location: "Bengaluru, India",
+     description: "Write Selenium and Appium test suites; manual regression testing of releases."}
+  - {profile: backend, fit: false, title: "Sales Engineer", location: "Bengaluru, India",
+     description: "Run pre-sales demos of our payments API for enterprise prospects; travel to customer sites."}
+  - {profile: backend, fit: false, title: "Backend Engineer", location: "Toronto, ON, Canada",
+     description: "Onsite in Toronto five days a week; must already be authorized to work in Canada. Go, PostgreSQL."}
+
+  # --- product designer ---------------------------------------------------
+  - {profile: designer, fit: true, title: "Senior Product Designer", location: "Berlin, Germany (Hybrid)",
+     description: "Own design for our B2B invoicing suite. Figma, design systems, user research. 5+ years of product design."}
+  - {profile: designer, fit: true, title: "Product Designer, Design Systems", location: "Remote - EU",
+     description: "Evolve our component library and design tokens across web and mobile. 4+ years of experience."}
+  - {profile: designer, fit: true, title: "Senior UX Designer", location: "Remote (Germany)",
+     description: "Lead discovery: interviews, usability tests, prototypes in Figma for a SaaS analytics product."}
+  - {profile: designer, fit: true, title: "Lead Product Designer", location: "Berlin, Germany",
+     description: "Lead design for two squads and mentor two designers. 6+ years in product design, B2B preferred."}
+  - {profile: designer, fit: true, title: "UX/UI Designer, Banking App", location: "Berlin, Germany",
+     description: "Design flows for our mobile banking app end to end. Figma, prototyping. 5+ years."}
+  - {profile: designer, fit: true, title: "Product Designer, Mobile", location: "Remote - Europe",
+     description: "Design our iOS and Android field-service apps. User research and interaction design. 4+ years."}
+  - {profile: designer, fit: true, title: "Interaction Designer", location: "Hamburg, Germany",
+     description: "Interaction design for complex B2B workflows; prototyping and usability testing. 5+ years."}
+  - {profile: designer, fit: false, title: "Graphic Designer", location: "Berlin, Germany",
+     description: "Print and brand collateral in Adobe InDesign and Illustrator for our marketing team."}
+  - {profile: designer, fit: false, title: "Frontend Developer", location: "Berlin, Germany",
+     description: "Implement designs in React and CSS; write unit tests; 3+ years of JavaScript."}
+  - {profile: designer, fit: false, title: "Junior Product Designer", location: "Berlin, Germany",
+     description: "Graduate programme for designers with 0-2 years of experience."}
+  - {profile: designer, fit: false, title: "Head of Design", location: "Berlin, Germany",
+     description: "Lead a design organisation of 25 across 4 countries; 12+ years including 5 in design leadership."}
+  - {profile: designer, fit: false, title: "Product Manager", location: "Berlin, Germany",
+     description: "Own the roadmap for our invoicing product; write specs and prioritise with engineering."}
+  - {profile: designer, fit: false, title: "Motion Designer", location: "Remote - EU",
+     description: "Create video and animation in After Effects and Cinema 4D for social campaigns."}
+  - {profile: designer, fit: false, title: "Senior Product Designer", location: "New York, NY, US",
+     description: "Onsite in our New York office five days a week. US work authorization required."}
+  - {profile: designer, fit: false, title: "Industrial Designer", location: "Munich, Germany",
+     description: "Design physical consumer electronics; CAD in SolidWorks; prototyping with manufacturers."}
+  - {profile: designer, fit: false, title: "Marketing Designer", location: "Berlin, Germany",
+     description: "Design landing pages, ads and campaign visuals for the growth marketing team."}
+  - {profile: designer, fit: false, title: "UX Researcher", location: "Berlin, Germany",
+     description: "Plan and run qualitative research studies; no design work - you partner with designers who do."}
+
+  # --- ICU nurse ----------------------------------------------------------
+  - {profile: nurse, fit: true, title: "ICU Registered Nurse - Nights", location: "Austin, TX",
+     description: "Medical ICU, 12-hour nights. Texas RN license, ACLS, BLS. 2+ years of ICU experience."}
+  - {profile: nurse, fit: true, title: "Charge Nurse, Medical ICU", location: "Austin, TX",
+     description: "Lead the unit on your shift; 5+ years of ICU experience and prior charge experience preferred."}
+  - {profile: nurse, fit: true, title: "Registered Nurse, Neuro ICU", location: "Austin, Texas",
+     description: "Neuro critical care; CCRN preferred; Epic charting. 2+ years of critical care."}
+  - {profile: nurse, fit: true, title: "Travel ICU RN (13 weeks)", location: "Austin, TX",
+     description: "13-week travel contract in a 24-bed ICU. 2+ years recent ICU experience, compact license."}
+  - {profile: nurse, fit: true, title: "Rapid Response Nurse", location: "Austin, TX",
+     description: "Respond to deteriorating patients hospital-wide. Requires 3+ years of ICU experience, ACLS."}
+  - {profile: nurse, fit: true, title: "Critical Care Float Pool RN", location: "Austin, TX",
+     description: "Float between ICU and step-down units. 2+ years critical care, ventilator management."}
+  - {profile: nurse, fit: true, title: "Registered Nurse - Cardiovascular ICU", location: "Austin, TX",
+     description: "CVICU caring for post-cardiac surgery patients; hemodynamic monitoring; 3+ years ICU."}
+  - {profile: nurse, fit: false, title: "Nurse Practitioner, Family Medicine", location: "Austin, TX",
+     description: "Requires an MSN and a Texas APRN license; primary care clinic."}
+  - {profile: nurse, fit: false, title: "Pharmacist", location: "Austin, TX",
+     description: "PharmD and Texas pharmacist license required; hospital pharmacy."}
+  - {profile: nurse, fit: false, title: "Medical Assistant", location: "Austin, TX",
+     description: "Room patients and take vitals in a family clinic; MA certification."}
+  - {profile: nurse, fit: false, title: "Registered Nurse, Outpatient Dermatology", location: "Austin, TX",
+     description: "Weekday clinic assisting with skin biopsies and patient education."}
+  - {profile: nurse, fit: false, title: "Director of Nursing", location: "Austin, TX",
+     description: "Lead nursing operations for a 400-bed hospital; 10+ years including 5 in nursing leadership; MSN required."}
+  - {profile: nurse, fit: false, title: "Software Engineer, EHR Integrations", location: "Austin, TX",
+     description: "Build HL7/FHIR integrations in Java for hospital clients."}
+  - {profile: nurse, fit: false, title: "ICU Registered Nurse", location: "Seattle, WA",
+     description: "Onsite in Seattle; Washington RN license required; no relocation support."}
+  - {profile: nurse, fit: false, title: "Physical Therapist", location: "Austin, TX",
+     description: "Inpatient physical therapy; DPT and Texas PT license required."}
+  - {profile: nurse, fit: false, title: "Certified Nursing Assistant (CNA)", location: "Austin, TX",
+     description: "Assist nurses with patient care; CNA certification; entry level."}

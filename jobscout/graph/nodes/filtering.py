@@ -11,12 +11,15 @@ from langgraph.runtime import Runtime
 from ...boards.models import Job
 from ...boards.providers.base import Provider, get_provider
 from ...criteria import Criteria
+from ...experience_llm import ROLE as EXPERIENCE_ROLE
+from ...experience_llm import read_unknown
 from ...filters import (
+    annotate,
     by_employment,
-    by_experience,
     by_role,
     by_seniority,
     dedupe,
+    fits_experience,
     in_locations,
     in_work_modes,
     within_window,
@@ -111,11 +114,19 @@ def _fetch_details(jobs: list[Job], todo: list[int], ctx: ScoutContext, failures
     return out
 
 
-def experience_filter(state: ScoutState) -> dict:
+def experience_filter(state: ScoutState, runtime: Runtime[ScoutContext]) -> dict:
     criteria = state["criteria"]
     jobs, rejected = by_keywords(state.get("candidates", []), _include_only(criteria))
-    jobs, dropped = by_experience(jobs, criteria)
-    return {"candidates": jobs, "rejections": rejected + dropped, "counts": {"experience_ok": len(jobs)}}
+    jobs = annotate(jobs)
+    warnings: list[str] = []
+    llm = runtime.context.llm
+    # Unreadable requirements only cost something when they'd be dropped.
+    wanted = criteria.years_experience is not None and not criteria.include_unknown_experience
+    if wanted and llm is not None and llm.configured(EXPERIENCE_ROLE):
+        jobs, warnings = read_unknown(llm, jobs)
+    jobs, dropped = fits_experience(jobs, criteria)
+    return {"candidates": jobs, "rejections": rejected + dropped, "warnings": warnings,
+            "counts": {"experience_ok": len(jobs)}}
 
 
 def _exclude_only(criteria: Criteria) -> Criteria:

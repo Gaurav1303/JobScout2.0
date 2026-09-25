@@ -27,7 +27,7 @@ from ..searches import Search
 from .nodes.fetch import fetch_company, route_fetches
 from .nodes.filtering import date_and_window, enrich_details, experience_filter, prefilter
 from .nodes.finish import approve, compose_digest, drop_already_sent, rank, route_after_approve, send_email
-from .nodes.judge import judge_batch, route_judging
+from .nodes.judge import judge_batch, judge_relevance, route_after_experience, route_judging
 from .nodes.setup import build_criteria, load_profile, resolve_companies
 from .state import ScoutContext, ScoutState
 
@@ -58,6 +58,7 @@ def build_graph(checkpointer: BaseCheckpointSaver | None = None):
     graph.add_node("prefilter", prefilter)
     graph.add_node("enrich_details", enrich_details)
     graph.add_node("experience_filter", experience_filter)
+    graph.add_node("judge_relevance", judge_relevance)
     graph.add_node("judge_batch", judge_batch)
     graph.add_node("rank", rank)
     graph.add_node("drop_already_sent", drop_already_sent)
@@ -73,7 +74,8 @@ def build_graph(checkpointer: BaseCheckpointSaver | None = None):
     graph.add_edge("date_and_window", "prefilter")
     graph.add_edge("prefilter", "enrich_details")
     graph.add_edge("enrich_details", "experience_filter")
-    graph.add_conditional_edges("experience_filter", route_judging, ["judge_batch", "rank"])
+    graph.add_conditional_edges("experience_filter", route_after_experience, ["judge_relevance", "rank"])
+    graph.add_conditional_edges("judge_relevance", route_judging, ["judge_batch", "rank"])
     graph.add_edge("judge_batch", "rank")
     graph.add_edge("rank", "drop_already_sent")
     graph.add_edge("drop_already_sent", "compose_digest")

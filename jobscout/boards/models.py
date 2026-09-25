@@ -39,8 +39,8 @@ class ExperienceReq:
 
     ``basis`` is "description" (read from the posting text), "ladder" (the
     title's level on the company's own ladder - "Salesforce MTS"), "title"
-    (implied by a generic level like "Senior" or "Engineer II"), or
-    "unknown". ``max_years`` is None for open-ended requirements ("3+ years").
+    (implied by a generic level like "Senior" or "Engineer II"), "llm" (read
+    from the text by the LLM when the parser couldn't), or "unknown". ``max_years`` is None for open-ended requirements ("3+ years").
     ``sde`` is the level on the common SDE-1/2/3 scale when the title says.
     """
 
@@ -68,6 +68,8 @@ class ExperienceReq:
             text = f"{lo}–{self.max_years:g} yrs" if self.max_years is not None else f"{lo}+ yrs"
             if self.basis == "ladder":
                 text = f"~{text} ({self.level})"
+            elif self.basis == "llm":
+                text = f"{text} (read by AI)"
             elif self.basis != "description":
                 text = f"~{text} (title)"
         return text

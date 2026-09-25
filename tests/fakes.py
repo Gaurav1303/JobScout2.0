@@ -57,6 +57,50 @@ class ScriptedChatModel(BaseChatModel):
         return ChatResult(generations=[ChatGeneration(message=message)])
 
 
+_POSTING = __import__("re").compile(r"^\[(J\d+)\] (.+?)(?: — (.+))?$", __import__("re").M)
+
+
+def task_responder(
+    score: Callable[[str], tuple[bool, int, str]] | None = None,
+    *,
+    expansions: dict[str, list[str]] | None = None,
+    years: Callable[[str], tuple[float | None, float | None]] | None = None,
+) -> Callable[[list[BaseMessage]], str]:
+    """Answers JobScout's LLM tasks by reading the prompt, the way a model would.
+
+    ``score(title) -> (relevant, fit, reason)`` for the relevance judge;
+    ``expansions[role] -> extra terms`` for the role expander;
+    ``years(text) -> (min, max)`` for the experience reader.
+    """
+    import json
+
+    def respond(messages: list[BaseMessage]) -> str:
+        system = messages[0].text
+        body = "\n".join(m.text for m in messages[1:])
+        if "screen job postings" in system:
+            verdicts = []
+            for jid, title, _company in _POSTING.findall(body):
+                relevant, fit, reason = score(title) if score else (True, 70, "fits")
+                verdicts.append({"job_id": jid, "relevant": relevant, "fit_score": fit, "reason": reason,
+                                 "matched_skills": []})
+            return json.dumps({"verdicts": verdicts})
+        if "search company career sites" in system:
+            roles = body.split("Roles: ", 1)[1].split("\n")[0].split(", ")
+            return json.dumps({"terms": [t for r in roles for t in (expansions or {}).get(r, [])]})
+        if "minimum years" in system:
+            readings = []
+            for block in body.split("\n\n"):
+                head = block.split("]", 1)
+                if not head[0].startswith("[J"):
+                    continue
+                low, high = years(block) if years else (None, None)
+                readings.append({"job_id": head[0][1:], "min_years": low, "max_years": high, "evidence": "x"})
+            return json.dumps({"readings": readings})
+        raise AssertionError(f"unexpected prompt: {system[:80]}")
+
+    return respond
+
+
 class NativeChatModel(ScriptedChatModel):
     """A model with native structured output: replies are schema instances, dicts, or exceptions."""
 

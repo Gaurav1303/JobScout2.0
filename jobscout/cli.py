@@ -143,6 +143,35 @@ def llm_check(
     raise typer.Exit(1 if failed else 0)
 
 
+@llm_app.command("eval")
+def llm_eval(
+    model: Annotated[str | None, typer.Option(help="Try another model: provider:model, e.g. ollama:qwen3:8b.")] = None,
+    threshold: Annotated[int, typer.Option(help="Fit score that counts as a match.")] = 60,
+    config: ConfigOpt = None,
+) -> None:
+    """Score the labelled eval set (50 postings, 3 professions) with the relevance judge."""
+    from .evals import run_judge_eval
+    from .llm import LLM, LLMUnavailable
+    from .settings import load_settings
+
+    settings = load_settings(config).llm
+    if model:
+        provider, _, name = model.partition(":")
+        settings = settings.model_copy(update={"roles": {**settings.roles, "relevance_judge": {"provider": provider, "model": name}}})
+        settings = type(settings).model_validate(settings.model_dump())
+    settings = settings.model_copy(update={"cache": False, "budget": settings.budget.model_copy(update={"max_calls_per_run": 50})})
+    try:
+        report = run_judge_eval(LLM(settings), threshold=threshold)
+    except LLMUnavailable as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(1) from exc
+    for case in report.cases:
+        mark = "ok  " if case.predicted(threshold) is case.expected else "MISS"
+        score = "--" if case.fit_score is None else f"{case.fit_score:>3}"
+        typer.echo(f"{mark} {score}  {'fit' if case.expected else 'no '}  {case.profile:<8} {case.title} ({case.location})")
+    typer.echo("\n" + report.summary())
+
+
 profile_app = typer.Typer(help="Your profile, built from your resume.", no_args_is_help=True)
 app.add_typer(profile_app, name="profile")
 

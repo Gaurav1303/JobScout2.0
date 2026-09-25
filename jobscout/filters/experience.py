@@ -27,10 +27,14 @@ def annotate(jobs: list[Job]) -> list[Job]:
 
 def by_experience(jobs: list[Job], criteria: Criteria) -> Outcome:
     """Annotate every job with its requirement; with no candidate years, keep them all."""
-    annotated = annotate(jobs)
+    return fits_experience(annotate(jobs), criteria)
+
+
+def fits_experience(annotated: list[Job], criteria: Criteria) -> Outcome:
+    """Filter jobs whose ``experience`` is already set (see ``annotate``)."""
     years = criteria.years_experience
     if years is None:
-        return annotated, []
+        return list(annotated), []
     kept, rejected = [], []
     for job in annotated:
         req = job.experience or ExperienceReq()

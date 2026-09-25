@@ -38,8 +38,13 @@ class ScoutState(TypedDict, total=False):
     source_reports: Annotated[list[SourceReport], operator.add]
     #: Jobs still in play, stage by stage.
     candidates: list[Job]
-    #: Verdicts from the relevance judge's batches.
+    #: Verdicts from the relevance judge (cache hits and batches).
     scored: Annotated[list[ScoredJob], operator.add]
+    #: The candidate as the judge sees them, and the batches still to judge.
+    judge_candidate: str
+    judge_batches: list[list[Job]]
+    #: Why batches (or parts of them) went unscored.
+    judge_failures: Annotated[list[str], operator.add]
     #: What the email shows, best first.
     matches: list[ScoredJob]
     #: New matches past ``max_results``.

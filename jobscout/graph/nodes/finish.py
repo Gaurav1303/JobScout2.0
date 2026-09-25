@@ -35,7 +35,13 @@ def rank(state: ScoutState) -> dict:
             ranked.append(ScoredJob(job=job, fit_score=verdict.fit_score, reason=verdict.reason,
                                     matched_skills=verdict.matched_skills))
     ranked.sort(key=lambda sj: (sj.fit_score is not None, sj.fit_score or 0, sj.job.posted_at or _EPOCH), reverse=True)
-    return {"matches": ranked, "rejections": rejected, "counts": {"ranked": len(ranked)}}
+    warnings = []
+    failures = [f for f in state.get("judge_failures", []) if f]
+    if failures:
+        unscored = sum(1 for sj in ranked if sj.fit_score is None)
+        warnings.append(f"The LLM couldn't score {unscored} job(s) ({failures[0][:160]}); they're listed without a fit score.")
+    return {"matches": ranked, "rejections": rejected, "warnings": warnings,
+            "counts": {"ranked": len(ranked), "scored": len(verdicts)}}
 
 
 def drop_already_sent(state: ScoutState, runtime: Runtime[ScoutContext]) -> dict:
