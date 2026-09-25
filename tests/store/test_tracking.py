@@ -71,3 +71,24 @@ class TestFirstSeenStore:
         store.date([undated("Other")], now=DAY1 + timedelta(days=90))
         again = store.date([undated("Gone")], now=DAY1 + timedelta(days=91))
         assert again[0].posted_at == DAY1 + timedelta(days=91)  # seen afresh
+
+
+def test_a_database_from_an_older_version_gets_new_columns(tmp_path):
+    import sqlite3
+
+    from sqlmodel import Session, select
+
+    from jobscout.store.models import RunRow
+
+    path = tmp_path / "old.db"
+    make_engine(path).dispose()
+    with sqlite3.connect(path) as con:  # simulate a version before run.boards and run.sent existed
+        con.execute("ALTER TABLE run DROP COLUMN boards")
+        con.execute("ALTER TABLE run DROP COLUMN sent")
+        con.execute("INSERT INTO run (search_id, thread_id, mode, status, error, started_at, counts, matches, "
+                    "digest_subject, digest_html, digest_text) VALUES ('default', '', 'send', 'sent', '', "
+                    "'2026-09-01 08:00:00', '{}', 3, 's', '', '')")
+    engine = make_engine(path)
+    with Session(engine) as session:
+        [row] = session.exec(select(RunRow)).all()
+    assert (row.boards, row.sent, row.matches) == ([], False, 3)
