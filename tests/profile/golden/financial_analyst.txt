@@ -1,0 +1,21 @@
+Chen Wei
+Financial Analyst (FP&A)
+Singapore | chen.wei@example.com
+
+Profile
+Financial analyst with 4 years of experience in budgeting, forecasting and management reporting for a regional bank.
+
+Experience
+Financial Analyst, FP&A - Straits Commercial Bank, Singapore
+Sep 2023 - Present
+- Own the monthly forecast for the retail banking division (SGD 400M cost base)
+- Built driver-based budget models in Excel and automated variance reports with SQL and Power BI
+
+Business Analyst (Graduate Programme) - Meridian Advisory, Singapore
+Aug 2022 - Aug 2023
+- Financial due diligence support and valuation models
+
+Education
+Bachelor of Business Administration (Accountancy), 2018 - 2022
+
+Skills: Financial modelling, Forecasting, Budgeting, Variance analysis, Excel, SQL, Power BI, SAP

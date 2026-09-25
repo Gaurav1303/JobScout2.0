@@ -1,0 +1,12 @@
+format: pdf
+name: Maria Gonzalez
+roles_any: [registered nurse, icu nurse, critical care nurse, icu registered nurse]
+years: 10
+years_tolerance: 1.5
+seniority_any: [senior, mid, lead]
+skills_all: [Critical care, Epic]
+locations_any: [Austin, Texas, TX]
+heuristic:
+  headline: Registered Nurse - Intensive Care
+  years: 10.3
+  skills_include: [Critical care, Epic EHR]

@@ -1,0 +1,13 @@
+format: docx
+name: Daniel Okafor
+roles_any: [product designer, ux designer, ui/ux designer, product design]
+years: 6.8
+years_tolerance: 1
+seniority_any: [senior, lead]
+skills_all: [Figma, User Research, Design Systems, Prototyping]
+locations_any: [Berlin, Germany]
+work_modes_any: [remote]
+heuristic:
+  headline: Senior Product Designer
+  years: 6.8
+  skills_include: [Figma, User Research]

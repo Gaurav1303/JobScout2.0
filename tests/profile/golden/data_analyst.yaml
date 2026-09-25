@@ -1,0 +1,13 @@
+format: pdf
+name: Aisha Rahman
+roles_any: [data analyst, product analyst, business analyst, analytics]
+years: 2
+years_tolerance: 1
+seniority_any: [associate, intern]
+skills_all: [SQL, Python, Tableau]
+locations_any: [London, United Kingdom, UK]
+work_modes_any: [hybrid]
+heuristic:
+  headline: Junior Data Analyst
+  years: 2
+  skills_include: [SQL, Tableau, BigQuery]

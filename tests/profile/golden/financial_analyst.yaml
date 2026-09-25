@@ -1,0 +1,12 @@
+format: txt
+name: Chen Wei
+roles_any: [financial analyst, fp&a analyst, finance analyst, financial planning analyst]
+years: 4.2
+years_tolerance: 1
+seniority_any: [associate, mid]
+skills_all: [Forecasting, Budgeting, Excel, SQL]
+locations_any: [Singapore]
+heuristic:
+  headline: Financial Analyst (FP&A)
+  years: 4
+  skills_include: [Excel, Power BI]

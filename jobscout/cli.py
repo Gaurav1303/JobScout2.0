@@ -143,5 +143,96 @@ def llm_check(
     raise typer.Exit(1 if failed else 0)
 
 
+profile_app = typer.Typer(help="Your profile, built from your resume.", no_args_is_help=True)
+app.add_typer(profile_app, name="profile")
+
+
+@profile_app.command("ingest")
+def profile_ingest(
+    resume: Annotated[Path, typer.Argument(exists=True, dir_okay=False, help="PDF, DOCX, TXT or MD resume.")],
+    force: Annotated[bool, typer.Option(help="Extract again even if the resume hasn't changed.")] = False,
+    config: ConfigOpt = None,
+) -> None:
+    """Read a resume and build your profile from it (by the LLM, or heuristics without one)."""
+    from .context import open_app
+    from .profile import ResumeError, ingest_resume
+
+    ctx = open_app(config)
+    try:
+        result = ingest_resume(resume, engine=ctx.engine, resumes_dir=ctx.settings.resumes_dir, llm=ctx.llm(), force=force)
+    except ResumeError as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(1) from exc
+    if not result.extracted:
+        typer.echo("This resume is unchanged; kept your saved profile (use --force to extract again).")
+    else:
+        how = "the LLM" if result.method == "llm" else "simple heuristics (no LLM configured)"
+        typer.echo(f"Extracted with {how}.")
+        if result.warning:
+            typer.echo(f"Warning: {result.warning}")
+    _print_profile(result.stored.profile)
+    typer.echo("\nReview it with `jobscout profile edit`.")
+
+
+@profile_app.command("show")
+def profile_show(config: ConfigOpt = None, as_json: JsonFlag = False) -> None:
+    """Print your saved profile."""
+    from .context import open_app
+    from .profile import load_profile
+
+    stored = load_profile(open_app(config).engine)
+    if stored is None:
+        typer.echo("No profile yet - run `jobscout profile ingest resume.pdf`.")
+        raise typer.Exit(1)
+    if as_json:
+        typer.echo(stored.profile.model_dump_json(indent=2))
+    else:
+        _print_profile(stored.profile)
+
+
+@profile_app.command("edit")
+def profile_edit(config: ConfigOpt = None) -> None:
+    """Edit your profile as YAML in $EDITOR."""
+    import click
+    import yaml
+    from pydantic import ValidationError
+
+    from .context import open_app
+    from .profile import Profile, load_profile, save_profile
+
+    ctx = open_app(config)
+    stored = load_profile(ctx.engine)
+    current = stored.profile if stored else Profile()
+    edited = click.edit(yaml.safe_dump(current.model_dump(mode="json"), sort_keys=False, allow_unicode=True),
+                        extension=".yaml")
+    if edited is None:
+        typer.echo("No changes.")
+        return
+    try:
+        profile = Profile.model_validate(yaml.safe_load(edited) or {})
+    except (ValidationError, yaml.YAMLError) as exc:
+        typer.echo(f"Not saved: {exc}", err=True)
+        raise typer.Exit(1) from exc
+    save_profile(ctx.engine, profile)
+    typer.echo("Saved.")
+
+
+def _print_profile(profile) -> None:
+    rows = [
+        ("Name", profile.name),
+        ("Headline", profile.headline),
+        ("Target roles", ", ".join(profile.target_roles)),
+        ("Experience", f"{profile.years_experience:g} years" if profile.years_experience is not None else ""),
+        ("Seniority", profile.seniority or ""),
+        ("Skills", ", ".join(profile.skills)),
+        ("Locations", ", ".join(profile.locations)),
+        ("Work modes", ", ".join(profile.work_modes)),
+        ("Industries", ", ".join(profile.industries)),
+        ("Summary", profile.summary),
+    ]
+    for label, value in rows:
+        typer.echo(f"{label + ':':14} {value or '-'}")
+
+
 if __name__ == "__main__":
     app()

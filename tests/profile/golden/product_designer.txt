@@ -1,0 +1,25 @@
+Daniel Okafor
+Senior Product Designer
+Berlin, Germany - open to remote roles in the EU
+daniel.okafor@example.com
+
+About
+Product designer with over six years of experience in B2B SaaS. I lead end-to-end design, from user research to shipped UI, and I maintain design systems.
+
+Work Experience
+Senior Product Designer - Ledgerly (Berlin)
+March 2023 - Present
+Led design for the invoicing product; ran 40+ user interviews; built the Figma component library used by 5 squads.
+
+Product Designer - Fieldwise (Hamburg)
+January 2020 - February 2023
+Designed the mobile field-service app (iOS and Android); ran usability tests and A/B experiments.
+
+UX Design Intern - Studio Nord
+June 2019 - December 2019
+
+Skills
+Figma, User Research, Prototyping, Design Systems, Interaction Design, Usability Testing, Accessibility (WCAG), A/B Testing
+
+Education
+M.A. Interaction Design, Hochschule für Gestaltung, 2017 - 2019

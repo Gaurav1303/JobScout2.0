@@ -1,0 +1,24 @@
+Priya Raman
+Backend Software Engineer
+Bengaluru, India | priya.raman@example.com | +91 90000 00000
+
+Summary
+Backend engineer with 4 years of experience building payment services in Java and Go.
+
+Experience
+Software Engineer II, Fincore Payments (Bengaluru)
+Jul 2024 - Present
+- Built the settlement service in Go handling 2M transactions a day
+- Moved batch reconciliation onto Kafka streams, cutting delays from hours to minutes
+- On-call for the payments platform on AWS (EKS, RDS PostgreSQL)
+
+Software Engineer, Brightcart Commerce (Bengaluru)
+Jun 2022 - Jun 2024
+- Wrote order and inventory APIs in Java / Spring Boot
+- Added Redis caching to the catalogue service
+
+Education
+B.Tech, Computer Science, National Institute of Technology, 2018 - 2022
+
+Skills
+Java, Go, Spring Boot, Kafka, PostgreSQL, Redis, AWS, Kubernetes, Docker, REST APIs, System Design

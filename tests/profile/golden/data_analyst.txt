@@ -1,0 +1,18 @@
+Aisha Rahman
+Junior Data Analyst
+London, United Kingdom | Prefers hybrid work | aisha.rahman@example.com
+
+Experience
+Data Analyst - Basketful (online grocery), London
+October 2024 - Present
+- Weekly retention and basket-size dashboards in Tableau for the growth team
+- SQL (BigQuery) and Python (pandas) analyses for pricing experiments
+
+Data Analytics Intern - Basketful, London
+June 2024 - September 2024
+
+Education
+BSc Mathematics, University of Leeds, 2021 - 2024
+
+Technical Skills
+SQL, Python, pandas, Tableau, BigQuery, Excel, A/B testing, Statistics

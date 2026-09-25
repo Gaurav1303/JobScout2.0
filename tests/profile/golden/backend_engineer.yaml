@@ -1,0 +1,12 @@
+format: pdf
+name: Priya Raman
+roles_any: [backend engineer, software engineer, backend developer]
+years: 4.2
+years_tolerance: 1
+seniority_any: [mid]
+skills_all: [Java, Go, Kafka, PostgreSQL, AWS]
+locations_any: [Bengaluru, Bangalore, India]
+heuristic:
+  headline: Backend Software Engineer
+  years: 4
+  skills_include: [Java, Kafka, Kubernetes]
