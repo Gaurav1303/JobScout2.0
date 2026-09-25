@@ -447,6 +447,29 @@ def schedule(
         typer.echo("Stopped.")
 
 
+@app.command()
+def ui(
+    port: Annotated[int, typer.Option(help="Port for the web UI.")] = 8501,
+    headless: Annotated[bool, typer.Option(help="Don't open a browser (for servers).")] = False,
+    config: ConfigOpt = None,
+) -> None:
+    """Open the web UI (Streamlit) in your browser."""
+    import os
+    import subprocess
+    import sys
+
+    from .settings import CONFIG_ENV
+
+    env = dict(os.environ)
+    if config:
+        env[CONFIG_ENV] = str(config.resolve())
+    app_path = Path(__file__).parent / "ui" / "app.py"
+    command = [sys.executable, "-m", "streamlit", "run", str(app_path), "--server.port", str(port),
+               "--browser.gatherUsageStats", "false", "--client.toolbarMode", "minimal",
+               "--server.headless", "true" if headless else "false"]
+    raise typer.Exit(subprocess.call(command, env=env))
+
+
 email_app = typer.Typer(help="Email settings.", no_args_is_help=True)
 app.add_typer(email_app, name="email")
 

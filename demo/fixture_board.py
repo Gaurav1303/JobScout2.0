@@ -135,6 +135,17 @@ def _eightfold_payload() -> dict:
     }
 
 
+def _eightfold_details(path: str) -> dict | None:
+    from urllib.parse import parse_qs, urlparse
+
+    position = int(parse_qs(urlparse(path).query).get("position_id", ["0"])[0])
+    index = position - 500
+    if not 0 <= index < len(_POSTINGS):
+        return None
+    title = _POSTINGS[index][0]
+    return {"status": 200, "data": {"id": position, "jobDescription": f"<p>We are hiring a {title}.</p>"}}
+
+
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:  # noqa: N802 - stdlib naming
         path = self.path.split("?", 1)[0]
@@ -156,6 +167,9 @@ class Handler(BaseHTTPRequestHandler):
         # Eightfold (Microsoft, Qualcomm): /api/pcsx/search - one page only.
         elif parts == ["api", "pcsx", "search"]:
             payload = _eightfold_payload() if "start=0" in self.path else {"status": 200, "data": {"positions": []}}
+        # Eightfold posting details: /api/pcsx/position_details?position_id=500
+        elif parts == ["api", "pcsx", "position_details"]:
+            payload = _eightfold_details(self.path)
 
         if payload is None:
             self.send_error(404, "no fixture for this path")

@@ -61,6 +61,8 @@ class DiscoveryResult:
     sample_titles: list[str] = field(default_factory=list)
     attempts: list[Attempt] = field(default_factory=list)
     elapsed_ms: int = 0
+    #: The careers page the board was found from, if any (see ``probe_url``).
+    careers_url: str = ""
 
     @property
     def found(self) -> bool:
