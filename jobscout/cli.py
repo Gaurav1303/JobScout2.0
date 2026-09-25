@@ -111,5 +111,37 @@ def discover(
     typer.echo(f"\n{sum(r.found for r in results)}/{len(results)} discovered; wrote {out}")
 
 
+llm_app = typer.Typer(help="Language model settings.", no_args_is_help=True)
+app.add_typer(llm_app, name="llm")
+
+ConfigOpt = Annotated[Path | None, typer.Option("--config", help="config.yaml to use (default: see README).")]
+
+
+@llm_app.command("check")
+def llm_check(
+    role: Annotated[list[str] | None, typer.Option(help="Only these roles (default: all).")] = None,
+    config: ConfigOpt = None,
+) -> None:
+    """Send a tiny prompt to each role's model and report whether it answered."""
+    from .llm import ROLES, check_connection
+    from .settings import load_settings
+
+    settings = load_settings(config)
+    failed = False
+    checked: dict[str, tuple[bool, str]] = {}
+    for name in role or ROLES:
+        model = settings.llm.for_role(name)
+        if model is None:
+            typer.echo(f"[KEYWORD-ONLY] {name}: no model configured")
+            continue
+        key = model.model_dump_json()
+        if key not in checked:
+            checked[key] = check_connection(model)
+        ok, detail = checked[key]
+        failed |= not ok
+        typer.echo(f"[{'OK' if ok else 'FAILED'}] {name}: {detail}")
+    raise typer.Exit(1 if failed else 0)
+
+
 if __name__ == "__main__":
     app()

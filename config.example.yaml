@@ -1,0 +1,31 @@
+# JobScout settings. Copy to ./config.yaml or ~/.jobscout/config.yaml.
+# API keys and the SMTP password go in .env (see .env.example), never here.
+
+llm:
+  enabled: true                    # false = keyword-only mode, no LLM calls at all
+  default:                         # used unless a role overrides it
+    provider: openai               # openai | google_genai | anthropic | ollama | openai_compatible
+    model: gpt-4.1-mini
+    temperature: 0
+    base_url: null                 # e.g. http://localhost:11434 (ollama) or an OpenAI-compatible server
+    api_key_env: OPENAI_API_KEY    # name of the env var; the key itself lives in .env
+  roles:                           # optional per-task overrides
+    resume_extractor: {provider: anthropic, model: claude-sonnet-5}
+    relevance_judge: {provider: google_genai, model: gemini-2.5-flash}
+    # role_expander: {...}         # role -> search terms
+    # experience_reader: {...}     # years of experience, when the parser can't tell
+  budget:
+    max_calls_per_run: 200
+    max_jobs_judged_per_run: 400
+  cache: true
+
+smtp:
+  host: smtp.gmail.com
+  port: 587                        # 587 = STARTTLS, 465 = SSL
+  security: starttls
+  username: you@gmail.com
+  sender: you@gmail.com
+  password_env: JOBSCOUT_SMTP_PASSWORD
+
+# timezone: Asia/Kolkata           # for schedules; default is this machine's zone
+# data_dir: ~/.jobscout            # the database and uploaded resumes
