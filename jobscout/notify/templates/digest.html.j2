@@ -1,0 +1,70 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>{{ search_name }}</title></head>
+<body style="margin:0;padding:16px;background:#f6f7f9;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#1f2328;">
+<div style="max-width:920px;margin:0 auto;background:#ffffff;border:1px solid #d8dee4;border-radius:8px;padding:20px;">
+  <h2 style="margin:0 0 4px 0;font-size:20px;">
+    {% if total %}{{ total }} new match{{ "es" if total != 1 else "" }}{% else %}Nothing new today{% endif %}
+  </h2>
+  <p style="margin:0 0 16px 0;color:#59636e;font-size:13px;">{{ search_name }} · {{ scope }}</p>
+
+  {% if keyword_only %}
+  <p style="margin:0 0 12px 0;padding:8px 10px;background:#fff8c5;border-radius:6px;font-size:13px;">
+    Keyword-only mode: no language model is configured, so jobs were matched by title keywords and have no fit score.
+  </p>
+  {% endif %}
+
+  {% if rows %}
+  <table role="presentation" cellspacing="0" cellpadding="0" style="width:100%;border-collapse:collapse;font-size:13px;">
+    <thead>
+      <tr style="text-align:left;border-bottom:2px solid #d8dee4;">
+        <th style="padding:6px 8px;">Company</th>
+        <th style="padding:6px 8px;">Role</th>
+        <th style="padding:6px 8px;">Location</th>
+        <th style="padding:6px 8px;">Posted</th>
+        <th style="padding:6px 8px;">Experience</th>
+        <th style="padding:6px 8px;">Fit</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for row in rows %}
+      <tr style="border-bottom:1px solid #eaeef2;vertical-align:top;">
+        <td style="padding:8px;white-space:nowrap;">{{ row.company }}</td>
+        <td style="padding:8px;">
+          <a href="{{ row.url }}" style="color:#0969da;text-decoration:none;font-weight:600;">{{ row.title }}</a>
+          {% if row.reason %}<div style="color:#59636e;margin-top:2px;">{{ row.reason }}</div>{% endif %}
+        </td>
+        <td style="padding:8px;">{{ row.location }}</td>
+        <td style="padding:8px;white-space:nowrap;">{{ row.age }}</td>
+        <td style="padding:8px;">{{ row.experience }}</td>
+        <td style="padding:8px;font-weight:600;">{{ row.fit }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% if overflow %}
+  <p style="font-size:13px;color:#59636e;">…and {{ overflow }} more past this email's limit - raise "max results" to see them.</p>
+  {% endif %}
+  {% else %}
+  <p style="font-size:14px;">No new openings matched in the last {{ window }}.</p>
+  {% endif %}
+
+  {% if summary %}
+  <h3 style="font-size:15px;margin:20px 0 6px 0;">No match today ({{ summary|length }})</h3>
+  <ul style="margin:0;padding-left:18px;font-size:13px;color:#59636e;">
+    {% for company, why in summary %}<li><strong style="color:#1f2328;">{{ company }}</strong>: {{ why }}</li>{% endfor %}
+  </ul>
+  {% endif %}
+
+  {% if warnings %}
+  <ul style="margin:16px 0 0 0;padding-left:18px;font-size:12px;color:#9a6700;">
+    {% for warning in warnings %}<li>{{ warning }}</li>{% endfor %}
+  </ul>
+  {% endif %}
+
+  <p style="margin:20px 0 0 0;font-size:12px;color:#8c959f;">
+    Checked {{ boards_ok }}/{{ boards_total }} career sites successfully{% if errors %} ({{ errors|length }} unreachable){% endif %} · {{ date }} · JobScout
+  </p>
+</div>
+</body>
+</html>

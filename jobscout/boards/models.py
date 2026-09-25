@@ -105,6 +105,11 @@ class Job:
     def __post_init__(self) -> None:
         if self.posted_at is not None and self.posted_at.tzinfo is None:
             raise ValueError(f"posted_at must be timezone-aware: {self.posted_at!r}")
+        # Checkpoint round-trips (msgpack) turn tuples into lists.
+        if not isinstance(self.locations, tuple):
+            object.__setattr__(self, "locations", tuple(self.locations))
+        if not isinstance(self.precision, Precision):
+            object.__setattr__(self, "precision", Precision(self.precision))
 
     @property
     def age(self) -> timedelta | None:
@@ -140,6 +145,10 @@ class ScoredJob:
     fit_score: int | None = None
     reason: str = ""
     matched_skills: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.matched_skills, tuple):
+            object.__setattr__(self, "matched_skills", tuple(self.matched_skills))
 
     @property
     def scored(self) -> bool:
@@ -180,6 +189,10 @@ class ResolvedCompany:
     origin: str = "registry"
     #: The registry's reason for having no board, if any.
     note: str = ""
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.sources, tuple):
+            object.__setattr__(self, "sources", tuple(self.sources))
 
     @property
     def resolved(self) -> bool:

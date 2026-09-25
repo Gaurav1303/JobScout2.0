@@ -3,7 +3,12 @@
 from __future__ import annotations
 
 import importlib.util
+import os
 from pathlib import Path
+
+# Checkpoints may only rebuild allow-listed types; a type missing from
+# graph.build.CHECKPOINT_TYPES then fails tests instead of passing with a warning.
+os.environ.setdefault("LANGGRAPH_STRICT_MSGPACK", "true")
 
 import httpx
 import pytest

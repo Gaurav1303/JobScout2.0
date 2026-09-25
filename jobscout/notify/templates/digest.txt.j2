@@ -1,0 +1,37 @@
+{% if total %}{{ total }} new match{{ "es" if total != 1 else "" }}{% else %}Nothing new today{% endif %} - {{ search_name }}
+{{ scope }}
+{% if keyword_only %}
+
+Keyword-only mode: no language model is configured, so jobs were matched by title keywords and have no fit score.
+{% endif %}
+
+{% for row in rows %}
+- {{ row.company }}: {{ row.title }}{% if row.fit != "—" %} [fit {{ row.fit }}]{% endif %}
+
+  {{ row.location }} · {{ row.age }} · {{ row.experience }}
+{% if row.reason %}
+  {{ row.reason }}
+{% endif %}
+  {{ row.url }}
+{% else %}
+No new openings matched in the last {{ window }}.
+{% endfor %}
+{% if overflow %}
+...and {{ overflow }} more past this email's limit.
+{% endif %}
+{% if summary %}
+
+No match today ({{ summary|length }}):
+{% for company, why in summary %}
+- {{ company }}: {{ why }}
+{% endfor %}
+{% endif %}
+{% if warnings %}
+
+Notes:
+{% for warning in warnings %}
+- {{ warning }}
+{% endfor %}
+{% endif %}
+
+Checked {{ boards_ok }}/{{ boards_total }} career sites successfully · {{ date }} · JobScout

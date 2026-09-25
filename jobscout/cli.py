@@ -217,6 +217,132 @@ def profile_edit(config: ConfigOpt = None) -> None:
     typer.echo("Saved.")
 
 
+SearchOpt = Annotated[str, typer.Option("--search", help="Saved search id.")]
+
+
+@app.command()
+def run(
+    search: SearchOpt = "default",
+    dry_run: Annotated[bool, typer.Option("--dry-run", help="Search and print the digest; send and record nothing.")] = False,
+    verbose: Annotated[bool, typer.Option("--verbose", "-v", help="Show each step as it finishes.")] = False,
+    config: ConfigOpt = None,
+) -> None:
+    """Run a search now and email the digest (or just print it with --dry-run)."""
+    from .context import open_app
+    from .service import run_search
+
+    ctx = open_app(config)
+    result = run_search(ctx, search, mode="dry_run" if dry_run else "send", on_update=_progress(verbose))
+    _report_run(result, print_digest=dry_run)
+
+
+@app.command()
+def preview(
+    search: SearchOpt = "default",
+    yes: Annotated[bool, typer.Option("--yes", "-y", help="Send without asking.")] = False,
+    verbose: Annotated[bool, typer.Option("--verbose", "-v", help="Show each step as it finishes.")] = False,
+    config: ConfigOpt = None,
+) -> None:
+    """Run a search, show the digest, then send it only if you say so."""
+    from .context import open_app
+    from .service import AWAITING_APPROVAL, resume_run, run_search
+
+    ctx = open_app(config)
+    result = run_search(ctx, search, mode="preview", on_update=_progress(verbose))
+    if result.status != AWAITING_APPROVAL:
+        _report_run(result, print_digest=True)
+        return
+    typer.echo(result.digest.text)
+    send = yes or typer.confirm(f"Send this email to {result.values['search'].email_to or '(no recipient set)'}?", default=False)
+    _report_run(resume_run(ctx, result.run_id, "send" if send else "discard"), print_digest=False)
+
+
+def _progress(verbose: bool):
+    if not verbose:
+        return None
+
+    def show(node: str, values: dict) -> None:
+        counts = ", ".join(f"{k}={v}" for k, v in (values.get("counts") or {}).items())
+        typer.echo(f"  ✓ {node}{f' ({counts})' if counts else ''}", err=True)
+
+    return show
+
+
+def _report_run(result, *, print_digest: bool) -> None:
+    from .service import FAILED
+
+    if print_digest and result.digest is not None:
+        typer.echo(result.digest.text)
+    counts = result.values.get("counts", {})
+    funnel = " → ".join(f"{k} {v}" for k, v in counts.items() if k in ("fetched", "in_window", "prefiltered", "experience_ok", "new"))
+    typer.echo(f"Run {result.run_id}: {result.status.replace('_', ' ')}"
+               + (f" - {result.digest.subject}" if result.digest else "") + (f"\n  {funnel}" if funnel else ""))
+    if result.status == FAILED:
+        typer.echo(f"Error: {result.error}\nFix it, then `jobscout retry {result.run_id}` continues from where it stopped.", err=True)
+        raise typer.Exit(1)
+
+
+@app.command()
+def retry(run_id: Annotated[int, typer.Argument(help="The failed run's number.")], config: ConfigOpt = None) -> None:
+    """Continue a failed run from its last completed step (the boards aren't fetched again)."""
+    from .context import open_app
+    from .service import retry_run
+
+    _report_run(retry_run(open_app(config), run_id), print_digest=False)
+
+
+search_app = typer.Typer(help="Saved searches: filters, companies, schedule, recipient.", no_args_is_help=True)
+app.add_typer(search_app, name="search")
+
+
+@search_app.command("show")
+def search_show(search: SearchOpt = "default", config: ConfigOpt = None) -> None:
+    """Print a saved search as YAML."""
+    import yaml
+
+    from .companies import app_registry
+    from .context import open_app
+    from .searches import DEFAULT_SEARCH_ID, ensure_default_search, get_search
+
+    ctx = open_app(config)
+    found = get_search(ctx.engine, search)
+    if found is None and search == DEFAULT_SEARCH_ID:
+        found = ensure_default_search(ctx.engine, app_registry(ctx.engine))
+    if found is None:
+        typer.echo(f"No saved search {search!r}.", err=True)
+        raise typer.Exit(1)
+    typer.echo(yaml.safe_dump(found.model_dump(mode="json"), sort_keys=False, allow_unicode=True))
+
+
+@search_app.command("edit")
+def search_edit(search: SearchOpt = "default", config: ConfigOpt = None) -> None:
+    """Edit a saved search as YAML in $EDITOR."""
+    import click
+    import yaml
+    from pydantic import ValidationError
+
+    from .companies import app_registry
+    from .context import open_app
+    from .searches import Search, ensure_default_search, get_search, new_search, save_search
+
+    ctx = open_app(config)
+    current = get_search(ctx.engine, search) or (
+        ensure_default_search(ctx.engine, app_registry(ctx.engine)) if search == "default"
+        else new_search(app_registry(ctx.engine), id=search, name=search)
+    )
+    edited = click.edit(yaml.safe_dump(current.model_dump(mode="json"), sort_keys=False, allow_unicode=True), extension=".yaml")
+    if edited is None:
+        typer.echo("No changes.")
+        return
+    try:
+        updated = Search.model_validate({**(yaml.safe_load(edited) or {}), "id": current.id})
+    except (ValidationError, yaml.YAMLError) as exc:
+        typer.echo(f"Not saved: {exc}", err=True)
+        raise typer.Exit(1) from exc
+    save_search(ctx.engine, updated)
+    typer.echo("Saved.")
+
+
 def _print_profile(profile) -> None:
     rows = [
         ("Name", profile.name),

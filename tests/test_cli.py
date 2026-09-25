@@ -55,6 +55,48 @@ def test_profile_show_without_profile(tmp_path, monkeypatch):
     assert result.exit_code == 1 and "No profile yet" in result.output
 
 
+def _demo_search(tmp_path, monkeypatch, overrides):
+    import yaml
+
+    monkeypatch.setenv("JOBSCOUT_HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("JOBSCOUT_COMPANIES_FILE", str(overrides))
+    monkeypatch.chdir(tmp_path)
+
+    def edit(text, extension):
+        data = yaml.safe_load(text)
+        data["companies"] = ["Demo Greenhouse Co", "Walmart"]
+        data["settings"]["roles"] = ["backend engineer"]
+        data["email_to"] = "me@example.com"
+        return yaml.safe_dump(data)
+
+    monkeypatch.setattr("click.edit", edit)
+    assert runner.invoke(app, ["search", "edit"]).exit_code == 0
+
+
+def test_run_dry_run_prints_the_digest(fixture_board, tmp_path, monkeypatch):
+    _demo_search(tmp_path, monkeypatch, fixture_board[1])
+    result = runner.invoke(app, ["run", "--dry-run"])
+    assert result.exit_code == 0, result.output
+    assert "2 new matches - My job search" in result.output
+    assert "- Walmart: not covered" in result.output
+    assert "Run 1: dry run - JobScout: 2 new matches" in result.output
+
+
+def test_preview_can_be_declined(fixture_board, tmp_path, monkeypatch):
+    _demo_search(tmp_path, monkeypatch, fixture_board[1])
+    result = runner.invoke(app, ["preview"], input="n\n")
+    assert result.exit_code == 0, result.output
+    assert "Send this email to me@example.com?" in result.output
+    assert "Run 1: discarded" in result.output
+
+
+def test_send_without_smtp_fails_with_a_retry_hint(fixture_board, tmp_path, monkeypatch):
+    _demo_search(tmp_path, monkeypatch, fixture_board[1])
+    result = runner.invoke(app, ["run"])
+    assert result.exit_code == 1
+    assert "email isn't set up" in result.output and "jobscout retry 1" in result.output
+
+
 def test_discover_skips_companies_that_already_have_a_board(tmp_path):
     out = tmp_path / "found.yaml"
     result = runner.invoke(app, ["discover", "Stripe", "--out", str(out)])
